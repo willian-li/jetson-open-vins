@@ -1,0 +1,31 @@
+%YAML:1.0
+# D455 LOCAL_SDK_SERIAL, rectified IR; SDK camera-to-gyro optical frames.
+cam0:
+  T_imu_cam:
+    - [1.0, 0.0, 0.0, -0.0302200000733137]
+    - [0.0, 1.0, 0.0, 0.00740000000223517]
+    - [0.0, 0.0, 1.0, 0.0160199999809265]
+    - [0.0, 0.0, 0.0, 1.0]
+  cam_overlaps: [1]
+  camera_model: pinhole
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  distortion_model: radtan
+  intrinsics: [325.822357177734, 325.822357177734, 322.479736328125, 183.512069702148]
+  resolution: [640, 360]
+  rostopic: /camera/infra1/image_rect_raw
+  timeshift_cam_imu: 0.0
+
+cam1:
+  T_imu_cam:
+    - [1.0, 0.0, 0.0, 0.0648822709918022]
+    - [0.0, 1.0, 0.0, 0.00740000000223517]
+    - [0.0, 0.0, 1.0, 0.0160199999809265]
+    - [0.0, 0.0, 0.0, 1.0]
+  cam_overlaps: [0]
+  camera_model: pinhole
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  distortion_model: radtan
+  intrinsics: [325.822357177734, 325.822357177734, 322.479736328125, 183.512069702148]
+  resolution: [640, 360]
+  rostopic: /camera/infra2/image_rect_raw
+  timeshift_cam_imu: 0.0
