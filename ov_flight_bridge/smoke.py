@@ -19,7 +19,7 @@ e=pub(EstimatorStatusFlags,'/fmu/out/estimator_status_flags')
 p=pub(PoseWithCovarianceStamped,'/openvins/poseimu')
 cams=[pub(Image,f'/camera/infra{i}/image_rect_raw') for i in [1,2]]
 out=[]
-n.create_subscription(VehicleOdometry,'/ov_bridge/preview',out.append,5)
+n.create_subscription(VehicleOdometry,'/ov_bridge/preview',out.append,qos)
 image=Image(width=640,height=360,step=640,encoding='mono8')
 image.data=bytes([0]*6+[255]*6)*19200
 pose=PoseWithCovarianceStamped()
@@ -48,6 +48,8 @@ while time.monotonic()-start<9:
     for _ in range(2): rclpy.spin_once(n,timeout_sec=.001)
     time.sleep(.003)
 assert not any(x.startswith('/fmu/in/') for x,_ in n.get_topic_names_and_types())
+writers = n.get_publishers_info_by_topic('/ov_bridge/preview')
+assert len(writers)==1 and writers[0].qos_profile.reliability==qos.reliability
 print('preview frames',len(out))
 assert len(out)>65, 'missing preview'
 hz=(len(out)-1)*1e6/(out[-1].timestamp_sample-out[0].timestamp_sample)

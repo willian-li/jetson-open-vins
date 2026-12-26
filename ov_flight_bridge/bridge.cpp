@@ -8,6 +8,8 @@
 #include <px4_msgs/msg/estimator_status_flags.hpp>
 #include <px4_msgs/msg/vehicle_odometry.hpp>
 #include <thread>
+#include <cstdlib>
+#include <rmw/rmw.h>
 #include <mutex>
 #include <deque>
 #include <iostream>
@@ -43,6 +45,15 @@ double texture(const Image& m){
 int main(int argc,char** argv){
     if(argc!=1) return 2; // reject ad-hoc topic remapping
     const bool live=std::getenv("OV_OUTPUT") && std::string(std::getenv("OV_OUTPUT"))=="reviewed-live";
+    // Keep first-write transport setup off the pose/watchdog executor.
+    // Do not allow XML to silently override this process-local policy.
+    const char *xml=std::getenv("RMW_FASTRTPS_USE_QOS_FROM_XML");
+    if ((xml && std::string(xml)=="1") ||
+        setenv("RMW_FASTRTPS_PUBLICATION_MODE","ASYNCHRONOUS",1)!=0 ||
+        std::string(rmw_get_implementation_identifier())!="rmw_fastrtps_cpp") {
+        std::cerr<<"Cannot guarantee Fast DDS asynchronous publishing; refusing startup\n";
+        return 2;
+    }
     rclcpp::init(argc,argv);
     rclcpp::NodeOptions opt;
     opt.use_global_arguments(false);
@@ -95,7 +106,8 @@ int main(int argc,char** argv){
     auto right=n->create_subscription<Image>("/camera/infra2/image_rect_raw",qos,
         [&](Image::ConstSharedPtr m){image_cb(1,m);});
     const std::string topic=live?"/fmu/in/vehicle_visual_odometry":"/ov_bridge/preview";
-    auto pub=n->create_publisher<VehicleOdometry>(topic,rclcpp::QoS(1).reliable().lifespan(40ms));
+    // PX4's reader requests BEST_EFFORT. Only the most recent sample is useful.
+    auto pub=n->create_publisher<VehicleOdometry>(topic,rclcpp::QoS(1).best_effort().lifespan(40ms));
     size_t sent=0,rx=0;
     double last_pub=0,peak_gap=0,last_age=0,last_stamp=0,last_rx=0,wall_bias=0;
     uint64_t last_sample=0;
@@ -153,7 +165,13 @@ int main(int argc,char** argv){
         msg.timestamp=std::llround((emit-fb.offset)*1e6);
         if(msg.timestamp_sample<=last_sample){gate.stop("boot_rollback");return;}
         if(last_pub && emit-last_pub>.16){gate.stop("publication_gap");return;}
+        const double before=mono();
         pub->publish(msg);
+        const double done=mono();
+        if(sent<3 || done-before>.010)
+            std::cerr<<std::fixed<<std::setprecision(6)<<"publish="<<sent<<" t="<<before
+                <<" call_ms="<<(done-before)*1000<<" prepare_ms="<<(before-now)*1000
+                <<" attitude_age_ms="<<(done-snapshot().att)*1000<<std::endl;
         last_sample=msg.timestamp_sample;
         if(last_pub) peak_gap=std::max(peak_gap,emit-last_pub);
         last_pub=emit;
