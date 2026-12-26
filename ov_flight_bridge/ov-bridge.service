@@ -1,0 +1,18 @@
+[Unit]
+Description=OV bridge offline preview only (not a flight service)
+Requires=docker.service
+After=docker.service
+ConditionFileIsExecutable=/home/LOCAL_USER/workspaces/ov_flight_bridge/build/bridge
+
+[Service]
+Type=simple
+User=lc
+WorkingDirectory=/home/LOCAL_USER/workspaces/ov_flight_bridge
+ExecStart=/bin/bash run.sh preview
+ExecStop=/usr/bin/docker stop -t 5 ov-isolated-preview
+Restart=no
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
